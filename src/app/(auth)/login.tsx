@@ -1,0 +1,139 @@
+import Button from '@/components/ui/button'
+import { Colors, Palette } from '@/constants/theme'
+import { useRouter } from 'expo-router'
+import { useState } from 'react'
+import { Image, StyleSheet, Text, TextInput, TouchableOpacity, useColorScheme, View } from 'react-native'
+
+export default function LoginPage() {
+    const scheme = useColorScheme()
+    const router = useRouter()
+    const [email, setEmail] = useState('')
+    const [password, setPassword] = useState('')
+    const [showPassword, setShowPassword] = useState(false)
+    const C = Colors[scheme === 'dark' ? 'dark' : 'light']
+    const s = styles(C)
+
+    return (
+        <View style={s.container}>
+            <Image source={require('@/assets/logo.png')} style={s.logo} />
+            <Text style={s.title}>wasted
+                <Text style={s.dot}>.</Text>
+            </Text>
+            <Text style={s.subtitle}>마감 전, 음식을 더 합리적인 가격에</Text>
+
+            <TextInput style={s.input}
+                placeholder="이메일" placeholderTextColor={C.placeholder}
+                value={email} onChangeText={setEmail}
+                keyboardType="email-address" autoCapitalize="none"
+            />
+
+            <View style={s.passwordShow}>
+                <TextInput style={s.passwordInput} placeholder='비밀번호' value={password}
+                    onChangeText={setPassword} secureTextEntry={!showPassword}
+                    placeholderTextColor={C.placeholder}
+                />
+                <TouchableOpacity style={s.eyeBtn} onPress={() => setShowPassword(!showPassword)}>
+                    <Text style={s.showBtn}>{showPassword ? '숨기기' : '보기'}</Text>
+                </TouchableOpacity>
+            </View>
+
+
+            <Button label="로그인" onPress={() => router.replace('/(user)/' as any)} C={C} />
+
+            <TouchableOpacity onPress={() => router.push('/(auth)/signup')}>
+                <Text style={s.account}>계정이 없으신가요?
+                    <Text style={s.link}>회원가입</Text>
+                </Text>
+            </TouchableOpacity>
+
+        </View>
+    )
+}
+
+const styles = (C: Palette) => StyleSheet.create({
+    container: {
+        flex: 1,
+        backgroundColor: C.bg,
+        paddingHorizontal: 24,
+        justifyContent: 'center',
+    },
+    logo: {
+        width: 150,
+        height: 150,
+        alignSelf: 'center',
+        marginBottom: 12,
+    },
+    title: {
+        fontSize: 36,
+        fontWeight: 'bold',
+        color: C.title,
+        textAlign: 'center',
+    },
+    dot: {
+        fontSize: 36,
+        fontWeight: 'bold',
+        color: C.accent,
+        textAlign: 'center',
+    },
+    subtitle: {
+        fontSize: 19,
+        color: C.muted,
+        textAlign: 'center',
+        marginBottom: 32,
+    },
+    input: {
+        borderWidth: 1,
+        borderColor: C.border,
+        borderRadius: 10,
+        padding: 14,
+        marginBottom: 12,
+        fontSize: 16,
+        color: C.text,
+        backgroundColor: C.bg,
+    },
+    passwordShow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        borderWidth: 1,
+        borderColor: C.border,
+        borderRadius: 10,
+        marginBottom: 12,
+        backgroundColor: C.bg,
+    },
+    passwordInput: {
+        flex: 1,
+        padding: 14,
+        fontSize: 16,
+        color: C.text,
+    },
+    eyeBtn: {
+        paddingHorizontal: 14,
+        justifyContent: 'center',
+    },
+    showBtn: {
+        color: C.muted,
+        fontSize: 14,
+    },
+    button: {
+        backgroundColor: C.green,
+        padding: 16,
+        borderRadius: 10,
+        alignItems: 'center',
+        marginTop: 8,
+    },
+    buttonText: {
+        color: '#fff',
+        fontSize: 16,
+        fontWeight: 'bold',
+    },
+    account: {
+        textAlign: 'center',
+        marginTop: 20,
+        color: C.muted,
+    },
+    link: {
+        textAlign: 'center',
+        marginTop: 20,
+        color: C.accent,
+    },
+})
