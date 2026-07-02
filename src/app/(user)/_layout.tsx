@@ -29,6 +29,13 @@ export default function UserLayout() {
         }}
       />
       <Tabs.Screen
+        name="map"
+        options={{
+          title: '지도',
+          tabBarIcon: ({ color, size }) => <Ionicons name="map" size={size} color={color} />,
+        }}
+      />
+      <Tabs.Screen
         name="orders"
         options={{
           title: '주문내역',

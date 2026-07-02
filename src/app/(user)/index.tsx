@@ -3,9 +3,8 @@ import ClosingCard, { Deal } from '@/components/closingCard'
 import NearbyCard from '@/components/nearCard'
 import { Colors, Palette } from '@/constants/theme'
 import * as Location from 'expo-location'
-import { Platform } from 'react-native'
 import { useEffect, useState } from 'react'
-import { FlatList, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, useColorScheme, View } from 'react-native'
+import { FlatList, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, useColorScheme, View } from 'react-native'
 
 const CATEGORIES = ['전체', '베이커리', '카페', '한식', '샐러드', '마트']
 

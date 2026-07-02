@@ -1,8 +1,11 @@
 import Button from '@/components/ui/button'
 import { Colors, Palette } from '@/constants/theme'
+import { saveAuth } from '@/lib/auth'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
-import { Image, StyleSheet, Text, TextInput, TouchableOpacity, useColorScheme, View } from 'react-native'
+import { Alert, Image, StyleSheet, Text, TextInput, TouchableOpacity, useColorScheme, View } from 'react-native'
+
+const API_URL = process.env.EXPO_PUBLIC_API_URL
 
 export default function LoginPage() {
     const scheme = useColorScheme()
@@ -10,8 +13,36 @@ export default function LoginPage() {
     const [email, setEmail] = useState('')
     const [password, setPassword] = useState('')
     const [showPassword, setShowPassword] = useState(false)
+    const [loading, setLoading] = useState(false)
     const C = Colors[scheme === 'dark' ? 'dark' : 'light']
     const s = styles(C)
+
+    const handleLogin = async () => {
+        if (!email || !password) {
+            Alert.alert('알림', '이메일과 비밀번호를 입력해주세요')
+            return
+        }
+        setLoading(true)
+        try {
+            const res = await fetch(`${API_URL}/auth/login`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password }),
+            })
+            const data = await res.json()
+            console.log('로그인 응답:', data)
+            if (!res.ok) {
+                Alert.alert('로그인 실패', data.message)
+                return
+            }
+            await saveAuth(data.token, data.role, data.name, data.email)
+            router.replace('/(user)/' as any)
+        } catch {
+            Alert.alert('오류', '서버에 연결할 수 없습니다')
+        } finally {
+            setLoading(false)
+        }
+    }
 
     return (
         <View style={s.container}>
@@ -37,15 +68,13 @@ export default function LoginPage() {
                 </TouchableOpacity>
             </View>
 
-
-            <Button label="로그인" onPress={() => router.replace('/(user)/' as any)} C={C} />
+            <Button label={loading ? '로그인 중...' : '로그인'} onPress={handleLogin} C={C} />
 
             <TouchableOpacity onPress={() => router.push('/(auth)/signup')}>
                 <Text style={s.account}>계정이 없으신가요?
                     <Text style={s.link}>회원가입</Text>
                 </Text>
             </TouchableOpacity>
-
         </View>
     )
 }

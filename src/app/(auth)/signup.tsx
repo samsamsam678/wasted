@@ -3,7 +3,9 @@ import { Colors, Palette } from '@/constants/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, TouchableOpacity, useColorScheme, View } from 'react-native';
+import { Alert, StyleSheet, Text, TextInput, TouchableOpacity, useColorScheme, View } from 'react-native';
+
+const API_URL = process.env.EXPO_PUBLIC_API_URL
 
 export default function SignupPage() {
   const scheme = useColorScheme();
@@ -16,7 +18,42 @@ export default function SignupPage() {
   const [password, setPassword] = useState('');
   const [passwordConfirm, setPasswordConfirm] = useState('');
   const [showPw, setShowPw] = useState(false);
-  const [agreed, setAgreed] = useState(true);
+  const [loading, setLoading] = useState(false);
+
+  const handleSignup = async () => {
+      if (!id || !email || !password || !passwordConfirm) {
+          Alert.alert('알림', '모든 항목을 입력해주세요')
+          return
+      }
+      if (password !== passwordConfirm) {
+          Alert.alert('알림', '비밀번호가 일치하지 않습니다')
+          return
+      }
+      if (password.length < 8) {
+          Alert.alert('알림', '비밀번호는 8자 이상이어야 합니다')
+          return
+      }
+      setLoading(true)
+      try {
+          const res = await fetch(`${API_URL}/auth/register`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ name: id, email, password, role: 'USER' }),
+          })
+          const data = await res.json()
+          if (!res.ok) {
+              Alert.alert('회원가입 실패', data.message)
+              return
+          }
+          Alert.alert('완료', '회원가입이 완료됐어요!', [
+              { text: '로그인하기', onPress: () => router.replace('/(auth)/login') }
+          ])
+      } catch {
+          Alert.alert('오류', '서버에 연결할 수 없습니다')
+      } finally {
+          setLoading(false)
+      }
+  }
 
   return (
     <View style={s.container}>
@@ -90,7 +127,7 @@ export default function SignupPage() {
         </View>
       </View>
 
-      <Button label="회원가입" onPress={() => { }} C={C} />
+      <Button label={loading ? '처리 중...' : '회원가입'} onPress={handleSignup} C={C} />
 
       <TouchableOpacity onPress={() => router.replace('/(auth)/login')}>
         <Text style={s.signinText}>이미 계정이 있으신가요?
