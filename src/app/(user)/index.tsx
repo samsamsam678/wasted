@@ -2,6 +2,7 @@ import CategoryFilter from '@/components/categoryFilter'
 import ClosingCard, { Deal } from '@/components/closingCard'
 import NearbyCard from '@/components/nearCard'
 import { Colors, Palette } from '@/constants/theme'
+import { Ionicons } from '@expo/vector-icons'
 import * as Location from 'expo-location'
 import { useEffect, useState } from 'react'
 import { FlatList, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, useColorScheme, View } from 'react-native'
@@ -64,12 +65,12 @@ export default function HomeScreen() {
                         </View>
                     </TouchableOpacity>
                     <TouchableOpacity style={s.bell} activeOpacity={0.7}>
-                        <Text style={{ fontSize: 18 }}>🔔</Text>
+                        <Ionicons name="notifications-outline" size={22} color={C.text} />
                         <View style={s.dot} />
                     </TouchableOpacity>
                 </View>
                 <View style={s.search}>
-                    <Text style={s.searchIcon}>🔍</Text>
+                    <Ionicons name="search-outline" size={18} color={C.placeholder} />
                     <TextInput
                         style={s.searchInput}
                         placeholder="가게, 메뉴를 검색해보세요"

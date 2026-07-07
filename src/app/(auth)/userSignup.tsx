@@ -18,41 +18,42 @@ export default function SignupPage() {
   const [password, setPassword] = useState('');
   const [passwordConfirm, setPasswordConfirm] = useState('');
   const [showPw, setShowPw] = useState(false);
+  const [showPwConfirm, setShowPwConfirm] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const handleSignup = async () => {
-      if (!id || !email || !password || !passwordConfirm) {
-          Alert.alert('알림', '모든 항목을 입력해주세요')
-          return
+    if (!id || !email || !password || !passwordConfirm) {
+      Alert.alert('알림', '모든 항목을 입력해주세요')
+      return
+    }
+    if (password !== passwordConfirm) {
+      Alert.alert('알림', '비밀번호가 일치하지 않습니다')
+      return
+    }
+    if (password.length < 8) {
+      Alert.alert('알림', '비밀번호는 8자 이상이어야 합니다')
+      return
+    }
+    setLoading(true)
+    try {
+      const res = await fetch(`${API_URL}/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: id, email, password, role: 'USER' }),
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        Alert.alert('회원가입 실패', data.message)
+        return
       }
-      if (password !== passwordConfirm) {
-          Alert.alert('알림', '비밀번호가 일치하지 않습니다')
-          return
-      }
-      if (password.length < 8) {
-          Alert.alert('알림', '비밀번호는 8자 이상이어야 합니다')
-          return
-      }
-      setLoading(true)
-      try {
-          const res = await fetch(`${API_URL}/auth/register`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ name: id, email, password, role: 'USER' }),
-          })
-          const data = await res.json()
-          if (!res.ok) {
-              Alert.alert('회원가입 실패', data.message)
-              return
-          }
-          Alert.alert('완료', '회원가입이 완료됐어요!', [
-              { text: '로그인하기', onPress: () => router.replace('/(auth)/login') }
-          ])
-      } catch {
-          Alert.alert('오류', '서버에 연결할 수 없습니다')
-      } finally {
-          setLoading(false)
-      }
+      Alert.alert('완료', '회원가입이 완료됐어요!', [
+        { text: '로그인하기', onPress: () => router.replace('/(auth)/userLogin' as any) }
+      ])
+    } catch {
+      Alert.alert('오류', '서버에 연결할 수 없습니다')
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -117,11 +118,12 @@ export default function SignupPage() {
               style={s.pwInput}
               placeholder="다시 한번 입력"
               placeholderTextColor={C.placeholder}
+              secureTextEntry={!showPwConfirm}
               value={passwordConfirm}
               onChangeText={setPasswordConfirm}
             />
-            <TouchableOpacity onPress={() => setShowPw((v) => !v)}>
-              <Text style={s.pwToggle}>{showPw ? '숨기기' : '보기'}</Text>
+            <TouchableOpacity onPress={() => setShowPwConfirm((v) => !v)}>
+              <Text style={s.pwToggle}>{showPwConfirm ? '숨기기' : '보기'}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -129,7 +131,7 @@ export default function SignupPage() {
 
       <Button label={loading ? '처리 중...' : '회원가입'} onPress={handleSignup} C={C} />
 
-      <TouchableOpacity onPress={() => router.replace('/(auth)/login')}>
+      <TouchableOpacity onPress={() => router.replace('/(auth)/userLogin')}>
         <Text style={s.signinText}>이미 계정이 있으신가요?
           <Text style={s.signinLink}>로그인</Text>
         </Text>

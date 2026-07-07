@@ -5,6 +5,8 @@ type Props = {
     label: string
     onPress: () => void
     C: Palette
+    color?: string
+    textColor?: string
 }
 
 export default function Button({ label, onPress, C }: Props) {

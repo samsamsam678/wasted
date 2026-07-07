@@ -70,10 +70,14 @@ export default function LoginPage() {
 
             <Button label={loading ? '로그인 중...' : '로그인'} onPress={handleLogin} C={C} />
 
-            <TouchableOpacity onPress={() => router.push('/(auth)/signup')}>
+            <TouchableOpacity onPress={() => router.push('/(auth)/userSignup')}>
                 <Text style={s.account}>계정이 없으신가요?
                     <Text style={s.link}>회원가입</Text>
                 </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity onPress={() => router.push('/(auth)/storeLogin')}>
+                <Text style={s.storeLink}>가게 주인이신가요?</Text>
             </TouchableOpacity>
         </View>
     )
@@ -164,5 +168,13 @@ const styles = (C: Palette) => StyleSheet.create({
         textAlign: 'center',
         marginTop: 20,
         color: C.accent,
+    },
+    storeLink: {
+        textAlign: 'center',
+        marginTop: 12,
+        color: C.green,
+        fontSize: 13,
+        fontWeight: '500',
+        textDecorationLine: 'underline',
     },
 })

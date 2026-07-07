@@ -13,6 +13,9 @@ export type Palette = {
   field: string;
   border: string;
   button: string;
+
+  ownerBackground: string;
+  ownerText: string;
 };
 
 export const Colors: { light: Palette; dark: Palette } = {
@@ -28,6 +31,9 @@ export const Colors: { light: Palette; dark: Palette } = {
     field: '#F1F6EA',
     border: '#E4EBD8',
     button: '#FFFFFF',
+
+    ownerBackground: '#ffffff',
+    ownerText: '#171717',
   },
   dark: {
     bg: '#141711',
@@ -41,6 +47,9 @@ export const Colors: { light: Palette; dark: Palette } = {
     field: '#1E241A',
     border: '#2C3424',
     button: '#000000',
+
+    ownerBackground: '#171717',
+    ownerText: '#ffffff',
   },
 };
 

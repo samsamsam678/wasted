@@ -67,7 +67,7 @@ export default function MyPageScreen() {
             {
                 text: '로그아웃', style: 'destructive', onPress: async () => {
                     await clearAuth()
-                    router.replace('/(auth)/login' as any)
+                    router.replace('/(auth)/userLogin' as any)
                 }
             },
         ])
@@ -90,7 +90,6 @@ export default function MyPageScreen() {
                 </View>
 
                 <View style={s.hero}>
-                    <View style={s.heroLeaf} />
                     <View style={s.heroLabelRow}>
                         <Text style={{ fontSize: 15 }}>🌱</Text>
                         <Text style={s.heroLabel}>내가 아낀 탄소</Text>
@@ -233,16 +232,6 @@ const styles = (C: Palette) => StyleSheet.create({
         shadowRadius: 32,
         shadowOffset: { width: 0, height: 16 },
         elevation: 8,
-    },
-    heroLeaf: {
-        position: 'absolute',
-        right: -24,
-        top: -24,
-        width: 130,
-        height: 130,
-        borderTopLeftRadius: 91,
-        borderBottomRightRadius: 91,
-        backgroundColor: 'rgba(255,255,255,0.08)',
     },
     heroLabelRow: {
         flexDirection: 'row',
