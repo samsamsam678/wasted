@@ -1,18 +1,38 @@
 import CategoryFilter from '@/components/categoryFilter'
-import FavoriteCard, { Fav } from '@/components/favoriteCard'
+import FavoriteCard, { Fav, FavStatus } from '@/components/favoriteCard'
 import { Colors, Palette } from '@/constants/theme'
-import { useState } from 'react'
+import { getToken } from '@/lib/auth'
+import { useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, useColorScheme, View } from 'react-native'
+
+const API_URL = process.env.EXPO_PUBLIC_API_URL
 
 const FILTERS = ['전체', '픽업 가능', '베이커리', '카페']
 
-const FAVORITES: Fav[] = [
-    { id: 'f1', name: '파리지엔 베이커리', category: '베이커리', distance: '0.3km', rating: 4.7, discount: 55, price: 5900, status: 'available', statusLabel: '지금 픽업 가능' },
-    { id: 'f2', name: '데일리 샐러드', category: '샐러드', distance: '0.8km', rating: 4.6, discount: 40, price: 5700, status: 'available', statusLabel: '지금 픽업 가능' },
-    { id: 'f3', name: '오월의 종', category: '베이커리', distance: '0.4km', rating: 4.8, discount: 35, price: 6000, status: 'soon', statusLabel: '오늘 20:00 오픈' },
-    { id: 'f4', name: '스시 카운터', category: '일식', distance: '1.1km', rating: 4.9, discount: 60, price: 8800, status: 'soldout', statusLabel: '오늘 마감' },
-    { id: 'f5', name: '모닝 커피로스터', category: '카페', distance: '0.5km', rating: 4.5, discount: 45, price: 3300, status: 'available', statusLabel: '지금 픽업 가능' },
-]
+function mapFavorite(fav: any): Fav {
+    const products: any[] = fav.store?.products ?? []
+    const hasStock = products.some((p: any) => p.stock > 0)
+    const status: FavStatus = hasStock ? 'available' : 'soldout'
+    const statusLabel = hasStock ? '지금 픽업 가능' : '오늘 마감'
+    const cheapest = products.reduce(
+        (min: any, p: any) => (!min || p.discountPrice < min.discountPrice ? p : min),
+        null
+    )
+    const discount = cheapest
+        ? Math.round((1 - cheapest.discountPrice / cheapest.originalPrice) * 100)
+        : 0
+    return {
+        id: fav.storeId,
+        name: fav.store?.name ?? '',
+        category: fav.store?.category ?? '',
+        distance: '',
+        rating: 0,
+        discount,
+        price: cheapest?.discountPrice ?? 0,
+        status,
+        statusLabel,
+    }
+}
 
 export default function LikesScreen() {
     const scheme = useColorScheme()
@@ -20,7 +40,20 @@ export default function LikesScreen() {
     const s = styles(C)
 
     const [filter, setFilter] = useState('전체')
-    const [favorites, setFavorites] = useState(FAVORITES)
+    const [favorites, setFavorites] = useState<Fav[]>([])
+    const [loading, setLoading] = useState(true)
+
+    useEffect(() => {
+        getToken().then((token) => {
+            fetch(`${API_URL}/favorites`, {
+                headers: { Authorization: `Bearer ${token}` },
+            })
+                .then((r) => r.json())
+                .then((data) => setFavorites(data.map(mapFavorite)))
+                .catch(() => {})
+                .finally(() => setLoading(false))
+        })
+    }, [])
 
     const visible = favorites.filter((f) => {
         if (filter === '전체') return true
@@ -28,8 +61,15 @@ export default function LikesScreen() {
         return f.category === filter
     })
 
-    const toggleLike = (id: string) =>
-        setFavorites((list) => list.filter((f) => f.id !== id))
+    const toggleLike = (storeId: string) => {
+        setFavorites((list) => list.filter((f) => f.id !== storeId))
+        getToken().then((token) => {
+            fetch(`${API_URL}/favorites/${storeId}`, {
+                method: 'POST',
+                headers: { Authorization: `Bearer ${token}` },
+            }).catch(() => {})
+        })
+    }
 
     return (
         <View style={s.safe}>
@@ -42,6 +82,9 @@ export default function LikesScreen() {
             </View>
 
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.list}>
+                {visible.length === 0 && !loading && (
+                    <Text style={{ color: C.muted }}>찜한 가게가 없어요</Text>
+                )}
                 {visible.map((item) => (
                     <FavoriteCard key={item.id} fav={item} C={C} onToggle={() => toggleLike(item.id)} />
                 ))}

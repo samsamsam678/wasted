@@ -7,18 +7,28 @@ import * as Location from 'expo-location'
 import { useEffect, useState } from 'react'
 import { FlatList, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, useColorScheme, View } from 'react-native'
 
+const API_URL = process.env.EXPO_PUBLIC_API_URL
+
 const CATEGORIES = ['전체', '베이커리', '카페', '한식', '샐러드', '마트']
 
-const CLOSING: Deal[] = [
-    { id: 'c1', name: '파리지엔 베이커리', category: '베이커리', distance: '0.3km', pickup: '오늘 20:30–21:30', rating: 4.7, discount: 55, origin: 13000, price: 5900, left: 2, liked: false },
-    { id: 'c2', name: '그린 샐러드랩', category: '샐러드', distance: '0.6km', pickup: '오늘 21:00–22:00', rating: 4.5, discount: 40, origin: 9500, price: 5700, left: 5, liked: false },
-]
-
-const NEARBY: Deal[] = [
-    { id: 'n1', name: '오월의 종', category: '베이커리', distance: '0.4km', pickup: '오늘 20:00 픽업', rating: 4.8, discount: 50, origin: 12000, price: 6000, left: 3, liked: false },
-    { id: 'n2', name: '데일리 샐러드', category: '샐러드', distance: '0.8km', pickup: '오늘 21:30 픽업', rating: 4.6, discount: 35, origin: 8800, price: 5700, left: 4, liked: true },
-    { id: 'n3', name: '스시 카운터', category: '일식', distance: '1.1km', pickup: '오늘 21:00 픽업', rating: 4.9, discount: 60, origin: 22000, price: 8800, left: 1, liked: false },
-]
+function mapProduct(p: any): Deal {
+    const discount = Math.round((1 - p.discountPrice / p.originalPrice) * 100)
+    const expires = new Date(p.expiresAt)
+    const pickup = `오늘 ${expires.getHours()}:${String(expires.getMinutes()).padStart(2, '0')} 픽업`
+    return {
+        id: p.id,
+        name: p.store?.name ?? p.name,
+        category: p.store?.category ?? '',
+        distance: '',
+        pickup,
+        rating: 0,
+        discount,
+        origin: p.originalPrice,
+        price: p.discountPrice,
+        left: p.stock,
+        liked: false,
+    }
+}
 
 export default function HomeScreen() {
     const scheme = useColorScheme()
@@ -27,6 +37,16 @@ export default function HomeScreen() {
 
     const [active, setActive] = useState('전체')
     const [address, setAddress] = useState('위치 불러오는 중...')
+    const [products, setProducts] = useState<Deal[]>([])
+    const [loading, setLoading] = useState(true)
+
+    useEffect(() => {
+        fetch(`${API_URL}/products`)
+            .then((r) => r.json())
+            .then((data) => setProducts(data.map(mapProduct)))
+            .catch(() => {})
+            .finally(() => setLoading(false))
+    }, [])
 
     useEffect(() => {
         if (Platform.OS === 'web') {
@@ -92,19 +112,27 @@ export default function HomeScreen() {
                     </View>
 
                     <FlatList
-                        data={CLOSING}
+                        data={products.slice(0, 5)}
                         keyExtractor={(d) => d.id}
                         horizontal
                         showsHorizontalScrollIndicator={false}
                         contentContainerStyle={{ paddingHorizontal: 22, gap: 13 }}
                         renderItem={({ item }) => <ClosingCard deal={item} C={C} />}
+                        ListEmptyComponent={
+                            <Text style={{ color: C.muted, paddingHorizontal: 22 }}>
+                                {loading ? '불러오는 중...' : '등록된 상품이 없어요'}
+                            </Text>
+                        }
                     />
                 </View>
 
                 <View style={s.section}>
                     <Text style={[s.sectionTitle, { paddingHorizontal: 22 }]}>내 주변 가게</Text>
                     <View style={s.list}>
-                        {NEARBY.map((item) => (
+                        {products.length === 0 && !loading && (
+                            <Text style={{ color: C.muted }}>주변 가게가 없어요</Text>
+                        )}
+                        {products.map((item) => (
                             <NearbyCard key={item.id} deal={item} C={C} />
                         ))}
                     </View>

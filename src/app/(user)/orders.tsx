@@ -1,24 +1,41 @@
 import ActiveOrderCard, { ActiveOrder } from '@/components/orderCard'
 import DoneOrderCard, { DoneOrder } from '@/components/doneOrderCard'
 import { Colors, Palette } from '@/constants/theme'
-import { useState } from 'react'
+import { getToken } from '@/lib/auth'
+import { useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, TouchableOpacity, useColorScheme, View } from 'react-native'
 
-const ACTIVE: ActiveOrder[] = [
-    { id: 'a1', code: 'A-472', status: 'ready', statusLabel: '픽업 준비완료', deadline: '21:30까지 방문', store: '파리지엔 베이커리', menu: '모둠 빵 세트 · 1개', price: 5900 },
-    { id: 'a2', code: 'B-108', status: 'preparing', statusLabel: '준비 중', deadline: '20:00 픽업 가능', store: '데일리 샐러드', menu: '그린 샐러드볼 · 2개', price: 11400 },
-]
+const API_URL = process.env.EXPO_PUBLIC_API_URL
 
-const DONE: DoneOrder[] = [
-    { id: 'd1', store: '오월의 종', menu: '크루아상 세트 · 1개', date: '6월 28일', month: '2026년 6월', origin: 9000, price: 4500 },
-    { id: 'd2', store: '모닝 커피로스터', menu: '원두 200g · 1개', date: '6월 25일', month: '2026년 6월', origin: 6000, price: 3300 },
-    { id: 'd3', store: '파리지엔 베이커리', menu: '모둠 빵 세트 · 1개', date: '6월 20일', month: '2026년 6월', origin: 13000, price: 5900 },
-    { id: 'd4', store: '데일리 샐러드', menu: '그린 샐러드볼 · 2개', date: '5월 30일', month: '2026년 5월', origin: 19000, price: 11400 },
-    { id: 'd5', store: '스시 카운터', menu: '모둠 초밥 10p · 1개', date: '5월 18일', month: '2026년 5월', origin: 22000, price: 8800 },
-]
+function mapOrder(o: any): { active: ActiveOrder | null; done: DoneOrder | null } {
+    const date = new Date(o.createdAt)
+    const month = `${date.getFullYear()}년 ${date.getMonth() + 1}월`
+    const dateStr = `${date.getMonth() + 1}월 ${date.getDate()}일`
+    const menu = `${o.product?.name ?? '상품'} · ${o.quantity}개`
+    const store = o.product?.store?.name ?? '가게'
+    const price = (o.product?.discountPrice ?? 0) * o.quantity
+    const origin = (o.product?.originalPrice ?? 0) * o.quantity
 
-const SAVED_TOTAL = 48700
-const SAVED_COUNT = 12
+    if (o.status === 'COMPLETED' || o.status === 'CANCELLED') {
+        return {
+            active: null,
+            done: { id: o.id, store, menu, date: dateStr, month, origin, price }
+        }
+    }
+    return {
+        active: {
+            id: o.id,
+            code: o.id.slice(-5).toUpperCase(),
+            status: o.status === 'CONFIRMED' ? 'ready' : 'preparing',
+            statusLabel: o.status === 'CONFIRMED' ? '픽업 준비완료' : '준비 중',
+            deadline: '픽업 가능',
+            store,
+            menu,
+            price,
+        },
+        done: null,
+    }
+}
 
 const won = (n: number) => n.toLocaleString('ko-KR')
 
@@ -28,11 +45,33 @@ export default function OrdersScreen() {
     const s = styles(C)
 
     const [tab, setTab] = useState<'active' | 'done'>('active')
+    const [active, setActive] = useState<ActiveOrder[]>([])
+    const [done, setDone] = useState<DoneOrder[]>([])
+    const [loading, setLoading] = useState(true)
 
-    const grouped = DONE.reduce<Record<string, DoneOrder[]>>((acc, o) => {
+    useEffect(() => {
+        getToken().then((token) => {
+            fetch(`${API_URL}/orders/my`, {
+                headers: { Authorization: `Bearer ${token}` }
+            })
+                .then((r) => r.json())
+                .then((data) => {
+                    const mapped = data.map(mapOrder)
+                    setActive(mapped.map((m: any) => m.active).filter(Boolean))
+                    setDone(mapped.map((m: any) => m.done).filter(Boolean))
+                })
+                .catch(() => {})
+                .finally(() => setLoading(false))
+        })
+    }, [])
+
+    const grouped = done.reduce<Record<string, DoneOrder[]>>((acc, o) => {
         (acc[o.month] ||= []).push(o)
         return acc
     }, {})
+
+    const savedTotal = done.reduce((sum, o) => sum + (o.origin - o.price), 0)
+    const savedCount = done.length
 
     return (
         <View style={s.safe}>
@@ -45,7 +84,7 @@ export default function OrdersScreen() {
                         style={[s.tab, tab === 'active' && s.tabActive]}
                     >
                         <Text style={[s.tabText, tab === 'active' ? s.tabTextOn : s.tabTextOff]}>
-                            진행 중<Text style={{ color: C.green }}> {ACTIVE.length}</Text>
+                            진행 중<Text style={{ color: C.green }}> {active.length}</Text>
                         </Text>
                     </TouchableOpacity>
                     <TouchableOpacity
@@ -60,7 +99,10 @@ export default function OrdersScreen() {
 
             {tab === 'active' ? (
                 <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.list}>
-                    {ACTIVE.map((o) => (
+                    {active.length === 0 && !loading && (
+                        <Text style={{ color: C.muted }}>진행 중인 주문이 없어요</Text>
+                    )}
+                    {active.map((o) => (
                         <ActiveOrderCard key={o.id} order={o} C={C} />
                     ))}
                 </ScrollView>
@@ -69,11 +111,11 @@ export default function OrdersScreen() {
                     <View style={s.summary}>
                         <View>
                             <Text style={s.summaryLabel}>지금까지 아낀 금액</Text>
-                            <Text style={s.summaryValue}>{won(SAVED_TOTAL)}원</Text>
+                            <Text style={s.summaryValue}>{won(savedTotal)}원</Text>
                         </View>
                         <View style={{ alignItems: 'flex-end' }}>
                             <Text style={s.summaryLabel}>구한 음식</Text>
-                            <Text style={s.summaryValue}>{SAVED_COUNT}개</Text>
+                            <Text style={s.summaryValue}>{savedCount}개</Text>
                         </View>
                     </View>
 

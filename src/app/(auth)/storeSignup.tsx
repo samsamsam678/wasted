@@ -2,7 +2,7 @@ import { Colors, Palette } from '@/constants/theme'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
-import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, useColorScheme, View } from 'react-native'
+import { Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, useColorScheme, View } from 'react-native'
 
 const CATEGORIES = ['베이커리', '카페', '한식', '샐러드', '마트', '기타']
 
@@ -14,8 +14,19 @@ export default function StoreSignupStep1() {
 
     const [storeName, setStoreName] = useState('')
     const [bizNumber, setBizNumber] = useState('')
+    const [bizVerified, setBizVerified] = useState(false)
     const [category, setCategory] = useState('베이커리')
     const [address, setAddress] = useState('')
+
+    const verifyBizNumber = () => {
+        const digits = bizNumber.replace(/-/g, '')
+        if (!/^\d{10}$/.test(digits)) {
+            Alert.alert('형식 오류', '사업자등록번호는 10자리 숫자여야 해요\n예: 123-45-67890')
+            return
+        }
+        setBizVerified(true)
+        Alert.alert('인증 완료', '사업자등록번호 형식이 확인되었어요')
+    }
 
     return (
         <View style={s.safe}>
@@ -65,8 +76,12 @@ export default function StoreSignupStep1() {
                                 value={bizNumber}
                                 onChangeText={setBizNumber}
                             />
-                            <TouchableOpacity style={s.verifyBtn} activeOpacity={0.8}>
-                                <Text style={s.verifyText}>인증</Text>
+                            <TouchableOpacity
+                                style={[s.verifyBtn, bizVerified && s.verifyBtnDone]}
+                                activeOpacity={0.8}
+                                onPress={verifyBizNumber}
+                            >
+                                <Text style={s.verifyText}>{bizVerified ? '완료 ✓' : '인증'}</Text>
                             </TouchableOpacity>
                         </View>
                     </View>
@@ -110,10 +125,15 @@ export default function StoreSignupStep1() {
                 <TouchableOpacity
                     style={s.button}
                     activeOpacity={0.85}
-                    onPress={() => router.push({
-                        pathname: '/(auth)/storeSignup2' as any,
-                        params: { storeName, bizNumber, category, address }
-                    })}
+                    onPress={() => {
+                        if (!storeName.trim()) return Alert.alert('입력 오류', '상호명을 입력해주세요')
+                        if (!bizVerified) return Alert.alert('인증 필요', '사업자등록번호 인증을 완료해주세요')
+                        if (!address.trim()) return Alert.alert('입력 오류', '가게 주소를 입력해주세요')
+                        router.push({
+                            pathname: '/(auth)/storeSignup2' as any,
+                            params: { storeName, bizNumber, category, address }
+                        })
+                    }}
                 >
                     <Text style={s.buttonText}>다음</Text>
                 </TouchableOpacity>
@@ -228,6 +248,9 @@ const styles = (C: Palette) => StyleSheet.create({
         borderRadius: 14,
         paddingVertical: 15,
         paddingHorizontal: 16,
+    },
+    verifyBtnDone: {
+        backgroundColor: C.green,
     },
     verifyText: {
         fontSize: 13,
