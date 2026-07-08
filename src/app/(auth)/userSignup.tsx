@@ -1,9 +1,11 @@
-import Button from '@/components/ui/button';
-import { Colors, Palette } from '@/constants/theme';
-import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { Alert, StyleSheet, Text, TextInput, TouchableOpacity, useColorScheme, View } from 'react-native';
+import Button from '@/components/ui/button'
+import BackButton from '@/components/backButton'
+import FormField from '@/components/formField'
+import PasswordInput from '@/components/passwordInput'
+import { Colors, Palette } from '@/constants/theme'
+import { useRouter } from 'expo-router'
+import { useState } from 'react'
+import { Alert, StyleSheet, Text, TouchableOpacity, useColorScheme, View } from 'react-native'
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL
 
@@ -17,8 +19,6 @@ export default function SignupPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [passwordConfirm, setPasswordConfirm] = useState('');
-  const [showPw, setShowPw] = useState(false);
-  const [showPwConfirm, setShowPwConfirm] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const handleSignup = async () => {
@@ -58,11 +58,7 @@ export default function SignupPage() {
 
   return (
     <View style={s.container}>
-      <View style={s.backRow}>
-        <TouchableOpacity style={s.backBtn} activeOpacity={0.7} onPress={() => router.back()} >
-          <Ionicons name="chevron-back" size={24} color={C.text} />
-        </TouchableOpacity>
-      </View>
+      <BackButton />
 
       <View style={s.heading}>
         <Text style={s.title}>반가워요!{'\n'}계정을 만들어 볼까요</Text>
@@ -70,63 +66,10 @@ export default function SignupPage() {
       </View>
 
       <View style={s.form}>
-        <View style={s.fieldGroup}>
-          <Text style={s.label}>아이디</Text>
-          <TextInput
-            style={s.input}
-            placeholder="아이디를 입력해주세요."
-            placeholderTextColor={C.placeholder}
-            value={id}
-            onChangeText={setId}
-          />
-        </View>
-
-        <View style={s.fieldGroup}>
-          <Text style={s.label}>이메일</Text>
-          <TextInput
-            style={s.input}
-            placeholder="hello@wasted.kr"
-            placeholderTextColor={C.placeholder}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            value={email}
-            onChangeText={setEmail}
-          />
-        </View>
-
-        <View style={s.fieldGroup}>
-          <Text style={s.label}>비밀번호</Text>
-          <View style={s.pwRow}>
-            <TextInput
-              style={s.pwInput}
-              placeholder="8자 이상 입력"
-              placeholderTextColor={C.placeholder}
-              secureTextEntry={!showPw}
-              value={password}
-              onChangeText={setPassword}
-            />
-            <TouchableOpacity onPress={() => setShowPw((v) => !v)}>
-              <Text style={s.pwToggle}>{showPw ? '숨기기' : '보기'}</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        <View style={s.fieldGroup}>
-          <Text style={s.label}>비밀번호 확인</Text>
-          <View style={s.pwRow}>
-            <TextInput
-              style={s.pwInput}
-              placeholder="다시 한번 입력"
-              placeholderTextColor={C.placeholder}
-              secureTextEntry={!showPwConfirm}
-              value={passwordConfirm}
-              onChangeText={setPasswordConfirm}
-            />
-            <TouchableOpacity onPress={() => setShowPwConfirm((v) => !v)}>
-              <Text style={s.pwToggle}>{showPwConfirm ? '숨기기' : '보기'}</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
+        <FormField label="아이디" value={id} onChangeText={setId} placeholder="아이디를 입력해주세요." />
+        <FormField label="이메일" value={email} onChangeText={setEmail} placeholder="hello@wasted.kr" keyboardType="email-address" autoCapitalize="none" />
+        <PasswordInput label="비밀번호" value={password} onChangeText={setPassword} placeholder="8자 이상 입력" />
+        <PasswordInput label="비밀번호 확인" value={passwordConfirm} onChangeText={setPasswordConfirm} placeholder="다시 한번 입력" />
       </View>
 
       <Button label={loading ? '처리 중...' : '회원가입'} onPress={handleSignup} C={C} />
@@ -148,19 +91,6 @@ const styles = (C: Palette) => StyleSheet.create({
     paddingHorizontal: 24,
     paddingTop: 60,
   },
-  backRow: {
-    alignItems: 'flex-start',
-    paddingTop: 6,
-    marginLeft: -12,
-  },
-  backBtn: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: C.field,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
   heading: {
     marginTop: 14,
     gap: 8,
@@ -180,47 +110,6 @@ const styles = (C: Palette) => StyleSheet.create({
   form: {
     gap: 13,
     marginTop: 26,
-  },
-  fieldGroup: {
-    gap: 7,
-  },
-  label: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: C.label,
-    paddingLeft: 4,
-  },
-  input: {
-    backgroundColor: C.field,
-    borderWidth: 1.5,
-    borderColor: C.border,
-    borderRadius: 16,
-    paddingVertical: 15,
-    paddingHorizontal: 18,
-    fontSize: 15,
-    color: C.text,
-  },
-  pwRow: {
-    backgroundColor: C.field,
-    borderWidth: 1.5,
-    borderColor: C.border,
-    borderRadius: 16,
-    paddingHorizontal: 18,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  pwInput: {
-    flex: 1,
-    paddingVertical: 15,
-    fontSize: 15,
-    color: C.text
-  },
-  pwToggle:
-  {
-    fontSize: 13,
-    color: C.placeholder,
-    fontWeight: '500'
   },
   signin: {
     flexDirection: 'row',

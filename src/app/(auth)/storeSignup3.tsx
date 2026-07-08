@@ -1,5 +1,7 @@
+import BackButton from '@/components/backButton'
+import StepHeading from '@/components/stepHeading'
+import StepProgressBar from '@/components/stepProgressBar'
 import { Colors, Palette } from '@/constants/theme'
-import { Ionicons } from '@expo/vector-icons'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, useColorScheme, View } from 'react-native'
@@ -69,28 +71,11 @@ export default function StoreSignupStep3() {
 
     return (
         <View style={s.safe}>
-            <View style={s.backRow}>
-                <TouchableOpacity style={s.backBtn} activeOpacity={0.7} onPress={() => router.back()}>
-                    <Ionicons name="chevron-back" size={24} color={C.text} />
-                </TouchableOpacity>
-            </View>
-
-            <View style={s.progressRow}>
-                <View style={[s.progressBar, s.progressOn]} />
-                <View style={[s.progressBar, s.progressOn]} />
-                <View style={[s.progressBar, s.progressOn]} />
-            </View>
+            <BackButton />
+            <StepProgressBar total={3} current={3} />
 
             <ScrollView style={s.flex} contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
-                <View style={s.heading}>
-                    <View style={s.stepRow}>
-                        <View style={s.stepBadge}>
-                            <Text style={s.stepBadgeText}>3/3</Text>
-                        </View>
-                        <Text style={s.stepLabel}>약관 동의</Text>
-                    </View>
-                    <Text style={s.title}>거의 다 왔어요!{'\n'}약관에 동의해주세요</Text>
-                </View>
+                <StepHeading step="3/3" stepLabel="약관 동의" title={`거의 다 왔어요!\n약관에 동의해주세요`} />
 
                 <View style={s.terms}>
                     <TouchableOpacity style={s.allAgree} activeOpacity={0.7} onPress={toggleAll}>
@@ -152,71 +137,10 @@ const styles = (C: Palette) => StyleSheet.create({
     flex: {
         flex: 1,
     },
-    backRow: {
-        paddingHorizontal: 24,
-        paddingTop: 60,
-    },
-    backBtn: {
-        width: 44,
-        height: 44,
-        borderRadius: 22,
-        backgroundColor: C.field,
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-    progressRow: {
-        flexDirection: 'row',
-        gap: 7,
-        paddingHorizontal: 24,
-        paddingTop: 16,
-    },
-    progressBar: {
-        flex: 1,
-        height: 4,
-        borderRadius: 2,
-    },
-    progressOn: {
-        backgroundColor: C.green,
-    },
-    progressOff: {
-        backgroundColor: C.border,
-    },
     scroll: {
         paddingHorizontal: 24,
         paddingBottom: 40,
         flexGrow: 1,
-    },
-    heading: {
-        marginTop: 24,
-        gap: 8,
-    },
-    stepRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 8,
-    },
-    stepBadge: {
-        backgroundColor: C.field,
-        paddingHorizontal: 9,
-        paddingVertical: 4,
-        borderRadius: 8,
-    },
-    stepBadgeText: {
-        fontSize: 12,
-        fontWeight: '700',
-        color: C.green,
-    },
-    stepLabel: {
-        fontSize: 13,
-        color: C.placeholder,
-        fontWeight: '600',
-    },
-    title: {
-        fontSize: 25,
-        fontWeight: '800',
-        letterSpacing: -0.6,
-        color: C.text,
-        lineHeight: 32,
     },
     terms: {
         gap: 11,

@@ -1,5 +1,6 @@
 import ActiveOrderCard, { ActiveOrder } from '@/components/orderCard'
 import DoneOrderCard, { DoneOrder } from '@/components/doneOrderCard'
+import EmptyState from '@/components/emptyState'
 import { Colors, Palette } from '@/constants/theme'
 import { getToken } from '@/lib/auth'
 import { useEffect, useState } from 'react'
@@ -100,7 +101,7 @@ export default function OrdersScreen() {
             {tab === 'active' ? (
                 <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.list}>
                     {active.length === 0 && !loading && (
-                        <Text style={{ color: C.muted }}>진행 중인 주문이 없어요</Text>
+                        <EmptyState message="진행 중인 주문이 없어요" />
                     )}
                     {active.map((o) => (
                         <ActiveOrderCard key={o.id} order={o} C={C} />

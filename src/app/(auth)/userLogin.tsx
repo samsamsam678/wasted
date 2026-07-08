@@ -1,4 +1,5 @@
 import Button from '@/components/ui/button'
+import PasswordInput from '@/components/passwordInput'
 import { Colors, Palette } from '@/constants/theme'
 import { saveAuth } from '@/lib/auth'
 import { useRouter } from 'expo-router'
@@ -12,7 +13,6 @@ export default function LoginPage() {
     const router = useRouter()
     const [email, setEmail] = useState('')
     const [password, setPassword] = useState('')
-    const [showPassword, setShowPassword] = useState(false)
     const [loading, setLoading] = useState(false)
     const C = Colors[scheme === 'dark' ? 'dark' : 'light']
     const s = styles(C)
@@ -58,15 +58,7 @@ export default function LoginPage() {
                 keyboardType="email-address" autoCapitalize="none"
             />
 
-            <View style={s.passwordShow}>
-                <TextInput style={s.passwordInput} placeholder='비밀번호' value={password}
-                    onChangeText={setPassword} secureTextEntry={!showPassword}
-                    placeholderTextColor={C.placeholder}
-                />
-                <TouchableOpacity style={s.eyeBtn} onPress={() => setShowPassword(!showPassword)}>
-                    <Text style={s.showBtn}>{showPassword ? '숨기기' : '보기'}</Text>
-                </TouchableOpacity>
-            </View>
+            <PasswordInput label="" value={password} onChangeText={setPassword} placeholder="비밀번호" />
 
             <Button label={loading ? '로그인 중...' : '로그인'} onPress={handleLogin} C={C} />
 
@@ -123,29 +115,6 @@ const styles = (C: Palette) => StyleSheet.create({
         fontSize: 16,
         color: C.text,
         backgroundColor: C.bg,
-    },
-    passwordShow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        borderWidth: 1,
-        borderColor: C.border,
-        borderRadius: 10,
-        marginBottom: 12,
-        backgroundColor: C.bg,
-    },
-    passwordInput: {
-        flex: 1,
-        padding: 14,
-        fontSize: 16,
-        color: C.text,
-    },
-    eyeBtn: {
-        paddingHorizontal: 14,
-        justifyContent: 'center',
-    },
-    showBtn: {
-        color: C.muted,
-        fontSize: 14,
     },
     button: {
         backgroundColor: C.green,

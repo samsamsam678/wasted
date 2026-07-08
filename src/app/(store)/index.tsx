@@ -1,6 +1,7 @@
 import { Colors, Palette } from '@/constants/theme'
 import { useState } from 'react'
 import { ScrollView, StyleSheet, Switch, Text, TouchableOpacity, useColorScheme, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 const won = (n: number) => n.toLocaleString('ko-KR')
 
@@ -38,6 +39,7 @@ export default function OwnerHomeScreen() {
     const C = Colors[scheme === 'dark' ? 'dark' : 'light']
     const s = styles(C)
 
+    const insets = useSafeAreaInsets()
     const [open, setOpen] = useState(true)
     const [requests, setRequests] = useState(INITIAL_REQUESTS)
 
@@ -47,7 +49,7 @@ export default function OwnerHomeScreen() {
 
     return (
         <View style={s.safe}>
-            <View style={s.header}>
+            <View style={[s.header, { paddingTop: insets.top + 16 }]}>
                 <View style={s.storeRow}>
                     <View style={s.storeInfo}>
                         <View style={s.storeLogo}>
@@ -161,7 +163,6 @@ export default function OwnerHomeScreen() {
                     </View>
                 </View>
             </ScrollView>
-
         </View>
     )
 }
@@ -176,7 +177,7 @@ const styles = (C: Palette) => StyleSheet.create({
     header: {
         backgroundColor: HEADER_BG,
         paddingHorizontal: 22,
-        paddingTop: 56,
+        paddingTop: 0,
         paddingBottom: 20,
         gap: 18,
     },

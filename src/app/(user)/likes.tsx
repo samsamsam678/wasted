@@ -1,4 +1,5 @@
 import CategoryFilter from '@/components/categoryFilter'
+import EmptyState from '@/components/emptyState'
 import FavoriteCard, { Fav, FavStatus } from '@/components/favoriteCard'
 import { Colors, Palette } from '@/constants/theme'
 import { getToken } from '@/lib/auth'
@@ -83,7 +84,7 @@ export default function LikesScreen() {
 
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.list}>
                 {visible.length === 0 && !loading && (
-                    <Text style={{ color: C.muted }}>찜한 가게가 없어요</Text>
+                    <EmptyState message="찜한 가게가 없어요" />
                 )}
                 {visible.map((item) => (
                     <FavoriteCard key={item.id} fav={item} C={C} onToggle={() => toggleLike(item.id)} />

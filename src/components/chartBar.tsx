@@ -10,10 +10,11 @@ type Props = {
     value: number
     ratio: number
     highlight: boolean
+    strong?: boolean
     delay: number
 }
 
-export default function ChartBar({ C, label, value, ratio, highlight, delay }: Props) {
+export default function ChartBar({ C, label, value, ratio, highlight, strong = false, delay }: Props) {
     const s = styles(C)
     const grow = useRef(new Animated.Value(0)).current
 
@@ -39,7 +40,7 @@ export default function ChartBar({ C, label, value, ratio, highlight, delay }: P
                 style={[
                     s.bar,
                     { height },
-                    { backgroundColor: highlight ? C.green : '#DCE7CF' },
+                    { backgroundColor: highlight ? C.green : strong ? '#8FCB6A' : '#DCE7CF' },
                 ]}
             />
             <Text style={[s.barLabel, highlight && s.barLabelOn]}>{label}</Text>
