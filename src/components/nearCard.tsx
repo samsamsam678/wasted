@@ -4,10 +4,10 @@ import { Deal } from './closingCard'
 
 const won = (n: number) => n.toLocaleString('ko-KR')
 
-export default function NearbyCard({ deal, C }: { deal: Deal; C: Palette }) {
+export default function NearbyCard({ deal, C, onPress }: { deal: Deal; C: Palette; onPress?: () => void }) {
     const s = styles(C)
     return (
-        <TouchableOpacity style={s.nCard} activeOpacity={0.9}>
+        <TouchableOpacity style={s.nCard} activeOpacity={0.9} onPress={onPress}>
             <View style={s.nThumb}>
                 {deal.imageUrl && <Image source={{ uri: deal.imageUrl }} style={s.thumbImg} />}
                 <View style={s.badgeSm}><Text style={s.badgeText}>-{deal.discount}%</Text></View>

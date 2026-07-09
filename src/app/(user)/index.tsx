@@ -4,7 +4,7 @@ import NearbyCard from '@/components/nearCard'
 import { Colors, Palette } from '@/constants/theme'
 import { Ionicons } from '@expo/vector-icons'
 import * as Location from 'expo-location'
-import { useFocusEffect } from 'expo-router'
+import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { FlatList, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, useColorScheme, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -70,6 +70,7 @@ function mapStore(s: any, userLat?: number, userLng?: number): Deal {
         price: best?.discountPrice ?? 0,
         left: products.reduce((sum: number, p: any) => sum + p.stock, 0),
         liked: false,
+        productId: best?.id,
     }
 }
 
@@ -79,6 +80,7 @@ export default function HomeScreen() {
     const s = styles(C)
     const insets = useSafeAreaInsets()
 
+    const router = useRouter()
     const [active, setActive] = useState('전체')
     const [address, setAddress] = useState('위치 불러오는 중...')
     const [products, setProducts] = useState<Deal[]>([])
@@ -171,7 +173,13 @@ export default function HomeScreen() {
                         horizontal
                         showsHorizontalScrollIndicator={false}
                         contentContainerStyle={{ paddingHorizontal: 22, gap: 13 }}
-                        renderItem={({ item }) => <ClosingCard deal={item} C={C} />}
+                        renderItem={({ item }) => (
+                            <ClosingCard
+                                deal={item}
+                                C={C}
+                                onPress={() => router.push({ pathname: '/productDetail', params: { id: item.id } } as any)}
+                            />
+                        )}
                         ListEmptyComponent={
                             <Text style={{ color: C.muted, paddingHorizontal: 22 }}>
                                 {loading ? '불러오는 중...' : '등록된 상품이 없어요'}
@@ -187,7 +195,15 @@ export default function HomeScreen() {
                             <Text style={{ color: C.muted }}>주변 가게가 없어요</Text>
                         )}
                         {nearby.map((item) => (
-                            <NearbyCard key={item.id} deal={item} C={C} />
+                            <NearbyCard
+                                key={item.id}
+                                deal={item}
+                                C={C}
+                                onPress={item.productId
+                                    ? () => router.push({ pathname: '/productDetail', params: { id: item.productId } } as any)
+                                    : undefined
+                                }
+                            />
                         ))}
                     </View>
                 </View>

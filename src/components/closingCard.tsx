@@ -14,14 +14,15 @@ export type Deal = {
     left: number
     liked: boolean
     imageUrl?: string
+    productId?: string
 }
 
 const won = (n: number) => n.toLocaleString('ko-KR')
 
-export default function ClosingCard({ deal, C }: { deal: Deal; C: Palette }) {
+export default function ClosingCard({ deal, C, onPress }: { deal: Deal; C: Palette; onPress?: () => void }) {
     const s = styles(C)
     return (
-        <TouchableOpacity style={s.cCard} activeOpacity={0.9}>
+        <TouchableOpacity style={s.cCard} activeOpacity={0.9} onPress={onPress}>
             <View style={s.cThumb}>
                 {deal.imageUrl && <Image source={{ uri: deal.imageUrl }} style={s.thumbImg} />}
                 <View style={s.badge}><Text style={s.badgeText}>-{deal.discount}%</Text></View>

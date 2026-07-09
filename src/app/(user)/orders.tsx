@@ -1,6 +1,6 @@
-import ActiveOrderCard, { ActiveOrder } from '@/components/orderCard'
 import DoneOrderCard, { DoneOrder } from '@/components/doneOrderCard'
 import EmptyState from '@/components/emptyState'
+import ActiveOrderCard, { ActiveOrder } from '@/components/orderCard'
 import { Colors, Palette } from '@/constants/theme'
 import { getToken } from '@/lib/auth'
 import { useEffect, useState } from 'react'
@@ -63,7 +63,7 @@ export default function OrdersScreen() {
                     setActive(mapped.map((m: any) => m.active).filter(Boolean))
                     setDone(mapped.map((m: any) => m.done).filter(Boolean))
                 })
-                .catch(() => {})
+                .catch(() => { })
                 .finally(() => setLoading(false))
         })
     }, [])
