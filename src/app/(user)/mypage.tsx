@@ -1,19 +1,16 @@
 import ChartBar from '@/components/chartBar'
 import { Colors, Palette } from '@/constants/theme'
-import { clearAuth, getEmail, getName } from '@/lib/auth'
+import { clearAuth, getEmail, getName, getToken } from '@/lib/auth'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { Alert, Animated, Easing, ScrollView, StyleSheet, Text, TouchableOpacity, useColorScheme, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-const MONTHLY = [
-    { month: '2월', value: 1.2 },
-    { month: '3월', value: 2.4 },
-    { month: '4월', value: 3.1 },
-    { month: '5월', value: 4.3 },
-    { month: '6월', value: 5.9 },
-]
-const MAX = Math.max(...MONTHLY.map((m) => m.value))
+const API_URL = process.env.EXPO_PUBLIC_API_URL
+const CO2_PER_KG = 2.5
+
+const MONTH_LABELS = ['1월', '2월', '3월', '4월', '5월', '6월', '7월', '8월', '9월', '10월', '11월', '12월']
 
 const MENU: { icon: keyof typeof Ionicons.glyphMap; label: string }[] = [
     { icon: 'location-outline', label: '픽업 주소 관리' },
@@ -51,15 +48,51 @@ export default function MyPageScreen() {
     const scheme = useColorScheme()
     const C = Colors[scheme === 'dark' ? 'dark' : 'light']
     const s = styles(C)
+    const insets = useSafeAreaInsets()
 
     const router = useRouter()
     const [name, setName] = useState('')
     const [email, setEmail] = useState('')
+    const [totalOrders, setTotalOrders] = useState(0)
+    const [savedMoney, setSavedMoney] = useState(0)
+    const [co2Saved, setCo2Saved] = useState(0)
+    const [monthly, setMonthly] = useState<{ month: string; value: number }[]>([])
 
     useEffect(() => {
         getName().then((v) => setName(v ?? ''))
         getEmail().then((v) => setEmail(v ?? ''))
+        fetchStats()
     }, [])
+
+    const fetchStats = async () => {
+        try {
+            const token = await getToken()
+            const res = await fetch(`${API_URL}/orders/my`, {
+                headers: { Authorization: `Bearer ${token}` },
+            })
+            if (!res.ok) return
+            const orders: any[] = await res.json()
+            const completed = orders.filter((o) => o.status === 'COMPLETED' || o.status === 'CONFIRMED')
+            const count = completed.reduce((s, o) => s + o.quantity, 0)
+            const money = completed.reduce((s, o) => s + (o.product.originalPrice - o.product.discountPrice) * o.quantity, 0)
+            const co2 = parseFloat((count * CO2_PER_KG).toFixed(1))
+            setTotalOrders(count)
+            setSavedMoney(money)
+            setCo2Saved(co2)
+
+            const monthMap: Record<number, number> = {}
+            completed.forEach((o) => {
+                const m = new Date(o.createdAt).getMonth()
+                monthMap[m] = (monthMap[m] ?? 0) + o.quantity * CO2_PER_KG
+            })
+            const now = new Date().getMonth()
+            const recent = Array.from({ length: 5 }, (_, i) => {
+                const idx = (now - 4 + i + 12) % 12
+                return { month: MONTH_LABELS[idx], value: parseFloat((monthMap[idx] ?? 0).toFixed(1)) }
+            })
+            setMonthly(recent)
+        } catch {}
+    }
 
     const handleLogout = () => {
         Alert.alert('로그아웃', '로그아웃 하시겠어요?', [
@@ -74,7 +107,7 @@ export default function MyPageScreen() {
     }
 
     return (
-        <View style={s.safe}>
+        <View style={[s.safe, { paddingTop: insets.top }]}>
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 20 }}>
                 <View style={s.profile}>
                     <View style={s.avatar}>
@@ -95,19 +128,19 @@ export default function MyPageScreen() {
                         <Text style={s.heroLabel}>내가 아낀 탄소</Text>
                     </View>
                     <View style={s.heroValueRow}>
-                        <Text style={s.heroValue}>18.4</Text>
+                        <Text style={s.heroValue}>{co2Saved}</Text>
                         <Text style={s.heroUnit}>kg CO₂e</Text>
                     </View>
                     <Text style={s.heroCaption}>
-                        🌳 30년생 나무 <Text style={s.heroBold}>2.8그루</Text>가 1년간 흡수하는 양이에요
+                        🌳 30년생 나무 <Text style={s.heroBold}>{(co2Saved / 6.6).toFixed(1)}그루</Text>가 1년간 흡수하는 양이에요
                     </Text>
                 </View>
 
                 <View style={s.stats}>
                     {[
-                        { v: '12', l: '구한 음식' },
-                        { v: won(48700), l: '아낀 금액(원)' },
-                        { v: '7일', l: '연속 실천' },
+                        { v: `${totalOrders}개`, l: '구한 음식' },
+                        { v: won(savedMoney), l: '아낀 금액(원)' },
+                        { v: `${totalOrders}회`, l: '총 주문' },
                     ].map((stat) => (
                         <View key={stat.l} style={s.statCard}>
                             <Text style={s.statValue}>{stat.v}</Text>
@@ -122,27 +155,30 @@ export default function MyPageScreen() {
                         <Text style={s.chartUnit}>kg CO₂e</Text>
                     </View>
                     <View style={s.chartBody}>
-                        {MONTHLY.map((m, i) => (
-                            <ChartBar
-                                key={m.month}
-                                C={C}
-                                label={m.month}
-                                value={m.value}
-                                ratio={m.value / MAX}
-                                highlight={i === MONTHLY.length - 1}
-                                delay={i * 90}
-                            />
-                        ))}
+                        {(monthly.length > 0 ? monthly : MONTH_LABELS.slice(0, 5).map((month) => ({ month, value: 0 }))).map((m, i, arr) => {
+                            const max = Math.max(...arr.map((x) => x.value), 1)
+                            return (
+                                <ChartBar
+                                    key={m.month}
+                                    C={C}
+                                    label={m.month}
+                                    value={m.value}
+                                    ratio={m.value / max}
+                                    highlight={i === arr.length - 1}
+                                    delay={i * 90}
+                                />
+                            )
+                        })}
                     </View>
                 </View>
 
                 <View style={s.progressCard}>
                     <View style={s.progressHead}>
                         <Text style={s.progressTitle}>🌳 다음 나무까지</Text>
-                        <Text style={s.progressLeft}>1.3kg 남음</Text>
+                        <Text style={s.progressLeft}>{(6.6 - (co2Saved % 6.6)).toFixed(1)}kg 남음</Text>
                     </View>
-                    <TreeProgress C={C} ratio={0.68} />
-                    <Text style={s.progressHint}>조금만 더 실천하면 3그루째를 채워요!</Text>
+                    <TreeProgress C={C} ratio={(co2Saved % 6.6) / 6.6} />
+                    <Text style={s.progressHint}>조금만 더 실천하면 {Math.floor(co2Saved / 6.6) + 1}그루째를 채워요!</Text>
                 </View>
 
                 <View style={s.menu}>

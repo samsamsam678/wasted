@@ -1,5 +1,5 @@
 import { Palette } from '@/constants/theme'
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { Deal } from './closingCard'
 
 const won = (n: number) => n.toLocaleString('ko-KR')
@@ -9,6 +9,7 @@ export default function NearbyCard({ deal, C }: { deal: Deal; C: Palette }) {
     return (
         <TouchableOpacity style={s.nCard} activeOpacity={0.9}>
             <View style={s.nThumb}>
+                {deal.imageUrl && <Image source={{ uri: deal.imageUrl }} style={s.thumbImg} />}
                 <View style={s.badgeSm}><Text style={s.badgeText}>-{deal.discount}%</Text></View>
             </View>
             <View style={s.nBody}>
@@ -39,6 +40,11 @@ const styles = (C: Palette) => StyleSheet.create({
         borderRadius: 18,
         backgroundColor: C.field,
         overflow: 'hidden',
+    },
+    thumbImg: {
+        position: 'absolute',
+        width: '100%',
+        height: '100%',
     },
     badgeSm: {
         position: 'absolute',

@@ -5,6 +5,7 @@ import { Colors, Palette } from '@/constants/theme'
 import { getToken } from '@/lib/auth'
 import { useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, TouchableOpacity, useColorScheme, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL
 
@@ -20,7 +21,7 @@ function mapOrder(o: any): { active: ActiveOrder | null; done: DoneOrder | null 
     if (o.status === 'COMPLETED' || o.status === 'CANCELLED') {
         return {
             active: null,
-            done: { id: o.id, store, menu, date: dateStr, month, origin, price }
+            done: { id: o.id, store, menu, date: dateStr, month, origin, price, createdAt: o.createdAt, hasReview: !!o.review }
         }
     }
     return {
@@ -44,6 +45,7 @@ export default function OrdersScreen() {
     const scheme = useColorScheme()
     const C = Colors[scheme === 'dark' ? 'dark' : 'light']
     const s = styles(C)
+    const insets = useSafeAreaInsets()
 
     const [tab, setTab] = useState<'active' | 'done'>('active')
     const [active, setActive] = useState<ActiveOrder[]>([])
@@ -75,7 +77,7 @@ export default function OrdersScreen() {
     const savedCount = done.length
 
     return (
-        <View style={s.safe}>
+        <View style={[s.safe, { paddingTop: insets.top }]}>
             <View style={s.header}>
                 <Text style={s.title}>주문내역</Text>
                 <View style={s.tabs}>
@@ -124,7 +126,12 @@ export default function OrdersScreen() {
                         <View key={month} style={{ gap: 14 }}>
                             <Text style={s.monthLabel}>{month}</Text>
                             {orders.map((o) => (
-                                <DoneOrderCard key={o.id} order={o} C={C} />
+                                <DoneOrderCard
+                                    key={o.id}
+                                    order={o}
+                                    C={C}
+                                    onReviewed={(id) => setDone((list) => list.map((d) => d.id === id ? { ...d, hasReview: true } : d))}
+                                />
                             ))}
                         </View>
                     ))}

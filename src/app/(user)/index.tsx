@@ -4,12 +4,26 @@ import NearbyCard from '@/components/nearCard'
 import { Colors, Palette } from '@/constants/theme'
 import { Ionicons } from '@expo/vector-icons'
 import * as Location from 'expo-location'
-import { useEffect, useState } from 'react'
-import { FlatList, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, useColorScheme, View } from 'react-native'
+import { useFocusEffect } from 'expo-router'
+import { useCallback, useEffect, useState } from 'react'
+import { FlatList, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, useColorScheme, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL
 
 const CATEGORIES = ['전체', '베이커리', '카페', '한식', '샐러드', '마트']
+
+function haversine(lat1: number, lng1: number, lat2: number, lng2: number) {
+    const R = 6371000
+    const dLat = (lat2 - lat1) * Math.PI / 180
+    const dLng = (lng2 - lng1) * Math.PI / 180
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLng / 2) ** 2
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+}
+
+function formatDistance(m: number) {
+    return m < 1000 ? `${Math.round(m / 10) * 10}m` : `${(m / 1000).toFixed(1)}km`
+}
 
 function mapProduct(p: any): Deal {
     const discount = Math.round((1 - p.discountPrice / p.originalPrice) * 100)
@@ -27,6 +41,35 @@ function mapProduct(p: any): Deal {
         price: p.discountPrice,
         left: p.stock,
         liked: false,
+        imageUrl: p.imageUrl ?? undefined,
+    }
+}
+
+function mapStore(s: any, userLat?: number, userLng?: number): Deal {
+    const products: any[] = s.products ?? []
+    const best = products.sort((a, b) => {
+        const da = Math.round((1 - a.discountPrice / a.originalPrice) * 100)
+        const db = Math.round((1 - b.discountPrice / b.originalPrice) * 100)
+        return db - da
+    })[0]
+    const discount = best ? Math.round((1 - best.discountPrice / best.originalPrice) * 100) : 0
+    const expires = best ? new Date(best.expiresAt) : null
+    const pickup = expires ? `오늘 ${expires.getHours()}:${String(expires.getMinutes()).padStart(2, '0')} 픽업` : '픽업 정보 없음'
+    const dist = (userLat && userLng && s.lat && s.lng)
+        ? formatDistance(haversine(userLat, userLng, s.lat, s.lng))
+        : ''
+    return {
+        id: s.id,
+        name: s.name,
+        category: '',
+        distance: dist,
+        pickup,
+        rating: 0,
+        discount,
+        origin: best?.originalPrice ?? 0,
+        price: best?.discountPrice ?? 0,
+        left: products.reduce((sum: number, p: any) => sum + p.stock, 0),
+        liked: false,
     }
 }
 
@@ -34,47 +77,58 @@ export default function HomeScreen() {
     const scheme = useColorScheme()
     const C = Colors[scheme === 'dark' ? 'dark' : 'light']
     const s = styles(C)
+    const insets = useSafeAreaInsets()
 
     const [active, setActive] = useState('전체')
     const [address, setAddress] = useState('위치 불러오는 중...')
     const [products, setProducts] = useState<Deal[]>([])
+    const [nearby, setNearby] = useState<Deal[]>([])
+    const [userCoords, setUserCoords] = useState<{ lat: number; lng: number } | null>(null)
     const [loading, setLoading] = useState(true)
 
-    useEffect(() => {
+    useFocusEffect(useCallback(() => {
         fetch(`${API_URL}/products`)
             .then((r) => r.json())
             .then((data) => setProducts(data.map(mapProduct)))
             .catch(() => {})
             .finally(() => setLoading(false))
-    }, [])
+    }, []))
 
     useEffect(() => {
-        if (Platform.OS === 'web') {
-            navigator.geolocation.getCurrentPosition(async (pos) => {
-                const { latitude, longitude } = pos.coords
-                const res = await fetch(
-                    `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json&accept-language=ko`
-                )
-                const data = await res.json()
-                const addr = data.address
-                setAddress(addr.suburb ?? addr.city_district ?? addr.city ?? '알 수 없음')
-            })
-            return
-        }
-
         Location.requestForegroundPermissionsAsync().then(({ status }) => {
-            if (status !== 'granted') return
+            if (status !== 'granted') {
+                fetchStores(undefined, undefined)
+                return
+            }
             Location.getCurrentPositionAsync().then(async (loc) => {
+                const { latitude, longitude } = loc.coords
+                setUserCoords({ lat: latitude, lng: longitude })
                 const result = await Location.reverseGeocodeAsync(loc.coords)
-                if (result[0]) {
-                    setAddress(result[0].district ?? result[0].city ?? '알 수 없음')
-                }
-            })
-        })
+                if (result[0]) setAddress(result[0].district ?? result[0].city ?? '알 수 없음')
+                fetchStores(latitude, longitude)
+            }).catch(() => fetchStores(undefined, undefined))
+        }).catch(() => fetchStores(undefined, undefined))
     }, [])
 
+    const fetchStores = (userLat?: number, userLng?: number) => {
+        fetch(`${API_URL}/stores`)
+            .then((r) => r.json())
+            .then((data: any[]) => {
+                const mapped = data
+                    .filter((s: any) => !s.isClosed)
+                    .map((s: any) => mapStore(s, userLat, userLng))
+                    .sort((a, b) => {
+                        const da = parseFloat(a.distance) || 9999
+                        const db = parseFloat(b.distance) || 9999
+                        return da - db
+                    })
+                setNearby(mapped)
+            })
+            .catch(() => {})
+    }
+
     return (
-        <View style={s.safe}>
+        <View style={[s.safe, { paddingTop: insets.top }]}>
             <View style={s.header}>
                 <View style={s.headerRow}>
                     <TouchableOpacity style={s.location} activeOpacity={0.7}>
@@ -129,10 +183,10 @@ export default function HomeScreen() {
                 <View style={s.section}>
                     <Text style={[s.sectionTitle, { paddingHorizontal: 22 }]}>내 주변 가게</Text>
                     <View style={s.list}>
-                        {products.length === 0 && !loading && (
+                        {nearby.length === 0 && !loading && (
                             <Text style={{ color: C.muted }}>주변 가게가 없어요</Text>
                         )}
-                        {products.map((item) => (
+                        {nearby.map((item) => (
                             <NearbyCard key={item.id} deal={item} C={C} />
                         ))}
                     </View>

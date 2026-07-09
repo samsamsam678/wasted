@@ -1,5 +1,5 @@
 import { Palette } from '@/constants/theme'
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 
 export type Deal = {
     id: string
@@ -13,6 +13,7 @@ export type Deal = {
     price: number
     left: number
     liked: boolean
+    imageUrl?: string
 }
 
 const won = (n: number) => n.toLocaleString('ko-KR')
@@ -22,6 +23,7 @@ export default function ClosingCard({ deal, C }: { deal: Deal; C: Palette }) {
     return (
         <TouchableOpacity style={s.cCard} activeOpacity={0.9}>
             <View style={s.cThumb}>
+                {deal.imageUrl && <Image source={{ uri: deal.imageUrl }} style={s.thumbImg} />}
                 <View style={s.badge}><Text style={s.badgeText}>-{deal.discount}%</Text></View>
                 <View style={s.leftTag}><Text style={s.leftTagText}>{deal.left}개 남음</Text></View>
             </View>
@@ -47,6 +49,11 @@ const styles = (C: Palette) => StyleSheet.create({
         borderRadius: 18,
         backgroundColor: C.field,
         overflow: 'hidden',
+    },
+    thumbImg: {
+        position: 'absolute',
+        width: '100%',
+        height: '100%',
     },
     badge: {
         position: 'absolute',

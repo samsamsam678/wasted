@@ -1,8 +1,12 @@
 import { Colors, Palette } from '@/constants/theme'
+import { getToken } from '@/lib/auth'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
-import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, useColorScheme, View } from 'react-native'
+import * as ImagePicker from 'expo-image-picker'
+import { Alert, Image, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, useColorScheme, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+
+const API_URL = process.env.EXPO_PUBLIC_API_URL
 
 const OK_BG = { light: '#EAF3E1', dark: '#22301A' }
 const OK_BORDER = { light: '#C9E0B4', dark: '#3A4E28' }
@@ -23,6 +27,76 @@ export default function AddProductScreen() {
     const [stock, setStock] = useState(5)
     const [pickupStart, setPickupStart] = useState('20:30')
     const [pickupEnd, setPickupEnd] = useState('21:30')
+    const [imageUri, setImageUri] = useState<string | null>(null)
+    const [imageBase64, setImageBase64] = useState<string | null>(null)
+
+    const pickImage = async () => {
+        const result = await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ['images'],
+            allowsEditing: true,
+            aspect: [4, 3],
+            quality: 0.8,
+            base64: true,
+        })
+        if (!result.canceled) setImageUri(result.assets[0].uri)
+        if (!result.canceled && result.assets[0].base64) {
+            setImageBase64(result.assets[0].base64)
+        }
+    }
+
+    const handleSubmit = async () => {
+        const origin = Number(originPrice.replace(/[^0-9]/g, ''))
+        const sale = Number(salePrice.replace(/[^0-9]/g, ''))
+        if (!name || !origin || !sale) {
+            Alert.alert('알림', '상품명, 정가, 판매가를 입력해주세요')
+            return
+        }
+        const [endHour, endMin] = pickupEnd.split(':').map(Number)
+        const expiresAt = new Date()
+        expiresAt.setHours(endHour, endMin, 0, 0)
+        if (expiresAt <= new Date()) expiresAt.setDate(expiresAt.getDate() + 1)
+
+        try {
+            const token = await getToken()
+            let uploadedImageUrl: string | undefined
+            if (imageBase64) {
+                const upRes = await fetch(`${API_URL}/upload`, {
+                    method: 'POST',
+                    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ image: imageBase64, mimeType: 'image/jpeg' }),
+                })
+                const upData = await upRes.json()
+                if (upRes.ok && upData.path) {
+                    const base = API_URL?.replace('/api', '') ?? 'http://10.0.2.2:3000'
+                    uploadedImageUrl = `${base}${upData.path}`
+                } else {
+                    Alert.alert('업로드 오류', JSON.stringify(upData))
+                    return
+                }
+            }
+            const res = await fetch(`${API_URL}/products`, {
+                method: 'POST',
+                headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    name,
+                    description,
+                    originalPrice: origin,
+                    discountPrice: sale,
+                    stock,
+                    expiresAt: expiresAt.toISOString(),
+                    imageUrl: uploadedImageUrl,
+                }),
+            })
+            if (!res.ok) {
+                const data = await res.json()
+                Alert.alert('오류', data.message ?? '등록에 실패했어요')
+                return
+            }
+            router.back()
+        } catch {
+            Alert.alert('오류', '서버에 연결할 수 없어요')
+        }
+    }
 
     const discountRate = (() => {
         const origin = Number(originPrice.replace(/[^0-9]/g, ''))
@@ -41,9 +115,15 @@ export default function AddProductScreen() {
             </View>
 
             <ScrollView style={{ flex: 1 }} contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
-                <TouchableOpacity style={s.photoUpload} activeOpacity={0.8}>
-                    <Text style={s.photoIcon}>📷</Text>
-                    <Text style={s.photoText}>상품 사진 추가 (최대 5장)</Text>
+                <TouchableOpacity style={s.photoUpload} activeOpacity={0.8} onPress={pickImage}>
+                    {imageUri ? (
+                        <Image source={{ uri: imageUri }} style={s.photoPreview} />
+                    ) : (
+                        <>
+                            <Text style={s.photoIcon}>📷</Text>
+                            <Text style={s.photoText}>상품 사진 추가</Text>
+                        </>
+                    )}
                 </TouchableOpacity>
 
                 <View style={s.form}>
@@ -141,7 +221,7 @@ export default function AddProductScreen() {
                     </View>
                 </View>
 
-                <TouchableOpacity style={s.submitBtn} activeOpacity={0.85} onPress={() => router.back()}>
+                <TouchableOpacity style={s.submitBtn} activeOpacity={0.85} onPress={handleSubmit}>
                     <Text style={s.submitText}>등록 완료</Text>
                 </TouchableOpacity>
             </ScrollView>
@@ -204,6 +284,11 @@ const styles = (C: Palette) => StyleSheet.create({
         fontSize: 13,
         color: C.placeholder,
         fontWeight: '600',
+    },
+    photoPreview: {
+        width: '100%',
+        height: 150,
+        borderRadius: 20,
     },
     form: {
         gap: 13,

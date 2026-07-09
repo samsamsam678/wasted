@@ -5,6 +5,7 @@ import { Colors, Palette } from '@/constants/theme'
 import { getToken } from '@/lib/auth'
 import { useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, useColorScheme, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL
 
@@ -39,6 +40,7 @@ export default function LikesScreen() {
     const scheme = useColorScheme()
     const C = Colors[scheme === 'dark' ? 'dark' : 'light']
     const s = styles(C)
+    const insets = useSafeAreaInsets()
 
     const [filter, setFilter] = useState('전체')
     const [favorites, setFavorites] = useState<Fav[]>([])
@@ -73,7 +75,7 @@ export default function LikesScreen() {
     }
 
     return (
-        <View style={s.safe}>
+        <View style={[s.safe, { paddingTop: insets.top }]}>
             <View style={s.header}>
                 <View style={s.titleRow}>
                     <Text style={s.title}>찜한 가게</Text>

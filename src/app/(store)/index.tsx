@@ -1,8 +1,11 @@
 import { Colors, Palette } from '@/constants/theme'
-import { useState } from 'react'
-import { ScrollView, StyleSheet, Switch, Text, TouchableOpacity, useColorScheme, View } from 'react-native'
+import { getToken } from '@/lib/auth'
+import { useFocusEffect, useRouter } from 'expo-router'
+import { useCallback, useState } from 'react'
+import { Image, ScrollView, StyleSheet, Switch, Text, TouchableOpacity, useColorScheme, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+const API_URL = process.env.EXPO_PUBLIC_API_URL
 const won = (n: number) => n.toLocaleString('ko-KR')
 
 type ReservationRequest = {
@@ -20,31 +23,97 @@ type Product = {
     closeTime: string
     stock: number
     price: number
+    imageUrl?: string
 }
 
-const INITIAL_REQUESTS: ReservationRequest[] = [
-    { id: 'r1', menu: '모둠 빵 세트 · 2개', customer: '김민지', requestedAt: '방금 요청', origin: 26000, price: 11800 },
-    { id: 'r2', menu: '크루아상 세트 · 1개', customer: '이준호', requestedAt: '3분 전', origin: 9000, price: 4500 },
-]
+function formatTime(dateStr: string) {
+    const d = new Date(dateStr)
+    return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`
+}
 
-const PRODUCTS: Product[] = [
-    { id: 'p1', name: '모둠 빵 세트', closeTime: '21:30', stock: 5, price: 5900 },
-    { id: 'p2', name: '크루아상 세트', closeTime: '21:00', stock: 3, price: 4500 },
-    { id: 'p3', name: '치아바타 3종', closeTime: '20:00', stock: 0, price: 3300 },
-]
-
+function timeAgo(dateStr: string) {
+    const diff = Math.floor((Date.now() - new Date(dateStr).getTime()) / 60000)
+    if (diff < 1) return '방금 요청'
+    return `${diff}분 전`
+}
 
 export default function OwnerHomeScreen() {
     const scheme = useColorScheme()
     const C = Colors[scheme === 'dark' ? 'dark' : 'light']
     const s = styles(C)
-
+    const router = useRouter()
     const insets = useSafeAreaInsets()
-    const [open, setOpen] = useState(true)
-    const [requests, setRequests] = useState(INITIAL_REQUESTS)
 
-    const handle = (id: string) => {
+    const [open, setOpen] = useState(true)
+    const [storeName, setStoreName] = useState('내 가게')
+    const [storeAddress, setStoreAddress] = useState('')
+    const [requests, setRequests] = useState<ReservationRequest[]>([])
+    const [products, setProducts] = useState<Product[]>([])
+    const [todayOrders, setTodayOrders] = useState(0)
+    const [todayRevenue, setTodayRevenue] = useState(0)
+
+    useFocusEffect(useCallback(() => {
+        const load = async () => {
+            const token = await getToken()
+            const headers = { Authorization: `Bearer ${token}` }
+
+            const [storeRes, ordersRes] = await Promise.all([
+                fetch(`${API_URL}/stores/my`, { headers }),
+                fetch(`${API_URL}/orders/store`, { headers }),
+            ])
+
+            const storeData = await storeRes.json()
+            setStoreName(storeData.name ?? '내 가게')
+            setStoreAddress(storeData.address ?? '')
+            setProducts((storeData.products ?? []).map((p: any) => ({
+                id: p.id,
+                name: p.name,
+                closeTime: formatTime(p.expiresAt),
+                stock: p.stock,
+                price: p.discountPrice,
+                imageUrl: p.imageUrl ?? undefined,
+            })))
+
+            const ordersData = await ordersRes.json()
+            const pending = ordersData.filter((o: any) => o.status === 'PENDING')
+            setRequests(pending.map((o: any) => ({
+                id: o.id,
+                menu: `${o.product?.name ?? '상품'} · ${o.quantity}개`,
+                customer: o.user?.name ?? '고객',
+                requestedAt: timeAgo(o.createdAt),
+                origin: (o.product?.originalPrice ?? 0) * o.quantity,
+                price: (o.product?.discountPrice ?? 0) * o.quantity,
+            })))
+
+            const today = ordersData.filter((o: any) => {
+                const d = new Date(o.createdAt)
+                const now = new Date()
+                return d.toDateString() === now.toDateString()
+            })
+            setTodayOrders(today.length)
+            setTodayRevenue(today.reduce((sum: number, o: any) =>
+                sum + (o.product?.discountPrice ?? 0) * o.quantity, 0))
+        }
+        load().catch(() => { })
+    }, []))
+
+    const patchStatus = async (id: string, status: string) => {
+        const token = await getToken()
+        await fetch(`${API_URL}/orders/${id}/status`, {
+            method: 'PATCH',
+            headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status }),
+        })
+    }
+
+    const accept = async (id: string) => {
         setRequests((list) => list.filter((r) => r.id !== id))
+        await patchStatus(id, 'CONFIRMED')
+    }
+
+    const reject = async (id: string) => {
+        setRequests((list) => list.filter((r) => r.id !== id))
+        await patchStatus(id, 'CANCELLED')
     }
 
     return (
@@ -53,11 +122,11 @@ export default function OwnerHomeScreen() {
                 <View style={s.storeRow}>
                     <View style={s.storeInfo}>
                         <View style={s.storeLogo}>
-                            <Text style={s.storeLogoText}>종</Text>
+                            <Text style={s.storeLogoText}>{storeName[0] || '가'}</Text>
                         </View>
-                        <View>
-                            <Text style={s.storeName}>오월의 종</Text>
-                            <Text style={s.storeMeta}>역삼동 · 베이커리</Text>
+                        <View style={{ flex: 1 }}>
+                            <Text style={s.storeName}>{storeName}</Text>
+                            <Text style={s.storeMeta} numberOfLines={1}>{storeAddress}</Text>
                         </View>
                     </View>
                     <View style={s.toggleWrap}>
@@ -75,9 +144,9 @@ export default function OwnerHomeScreen() {
 
                 <View style={s.summaryRow}>
                     {[
-                        { label: '오늘 예약', value: '7건' },
-                        { label: '오늘 매출', value: `${won(41300)}원` },
-                        { label: '판매 상품', value: '3개' },
+                        { label: '오늘 예약', value: `${todayOrders}건` },
+                        { label: '오늘 매출', value: `${won(todayRevenue)}원` },
+                        { label: '판매 상품', value: `${products.length}개` },
                     ].map((item) => (
                         <View key={item.label} style={s.summaryCard}>
                             <Text style={s.summaryLabel}>{item.label}</Text>
@@ -117,10 +186,10 @@ export default function OwnerHomeScreen() {
                                     </View>
                                 </View>
                                 <View style={s.actions}>
-                                    <TouchableOpacity style={s.rejectBtn} activeOpacity={0.7} onPress={() => handle(r.id)}>
+                                    <TouchableOpacity style={s.rejectBtn} activeOpacity={0.7} onPress={() => reject(r.id)}>
                                         <Text style={s.rejectText}>거절</Text>
                                     </TouchableOpacity>
-                                    <TouchableOpacity style={s.acceptBtn} activeOpacity={0.85} onPress={() => handle(r.id)}>
+                                    <TouchableOpacity style={s.acceptBtn} activeOpacity={0.85} onPress={() => accept(r.id)}>
                                         <Text style={s.acceptText}>수락하기</Text>
                                     </TouchableOpacity>
                                 </View>
@@ -132,17 +201,18 @@ export default function OwnerHomeScreen() {
                 <View style={s.section}>
                     <View style={s.sectionHead}>
                         <Text style={s.sectionTitle}>판매 중인 상품</Text>
-                        <TouchableOpacity activeOpacity={0.7}>
+                        <TouchableOpacity activeOpacity={0.7} onPress={() => router.push('/(store)/addProduct' as any)}>
                             <Text style={s.addProduct}>+ 상품 등록</Text>
                         </TouchableOpacity>
                     </View>
 
                     <View style={s.productList}>
-                        {PRODUCTS.map((p) => {
+                        {products.map((p) => {
                             const soldout = p.stock === 0
                             return (
                                 <View key={p.id} style={[s.productRow, soldout && s.productDim]}>
                                     <View style={[s.productThumb, soldout && s.productThumbSoldout]}>
+                                        {p.imageUrl && <Image source={{ uri: p.imageUrl }} style={s.productThumbImg} />}
                                         {soldout && <Text style={s.soldoutText}>품절</Text>}
                                     </View>
                                     <View style={{ flex: 1, gap: 3 }}>
@@ -183,13 +253,14 @@ const styles = (C: Palette) => StyleSheet.create({
     },
     storeRow: {
         flexDirection: 'row',
-        alignItems: 'center',
+        alignItems: 'flex-start',
         justifyContent: 'space-between',
     },
     storeInfo: {
         flexDirection: 'row',
         alignItems: 'center',
         gap: 12,
+        flex: 1,
     },
     storeLogo: {
         width: 44,
@@ -220,6 +291,7 @@ const styles = (C: Palette) => StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         gap: 8,
+        marginTop: -7,
     },
     toggleLabel: {
         fontSize: 12,
@@ -397,6 +469,12 @@ const styles = (C: Palette) => StyleSheet.create({
     },
     productThumbSoldout: {
         backgroundColor: 'rgba(36,48,24,0.35)',
+    },
+    productThumbImg: {
+        position: 'absolute',
+        width: '100%',
+        height: '100%',
+        borderRadius: 12,
     },
     soldoutText: {
         color: '#fff',
