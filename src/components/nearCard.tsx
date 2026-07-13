@@ -4,7 +4,7 @@ import { Deal } from './closingCard'
 
 const won = (n: number) => n.toLocaleString('ko-KR')
 
-export default function NearbyCard({ deal, C, onPress }: { deal: Deal; C: Palette; onPress?: () => void }) {
+export default function NearbyCard({ deal, C, onPress, onToggleLike }: { deal: Deal; C: Palette; onPress?: () => void; onToggleLike?: () => void }) {
     const s = styles(C)
     return (
         <TouchableOpacity style={s.nCard} activeOpacity={0.9} onPress={onPress}>
@@ -15,7 +15,9 @@ export default function NearbyCard({ deal, C, onPress }: { deal: Deal; C: Palett
             <View style={s.nBody}>
                 <View style={s.nTitleRow}>
                     <Text style={s.nName}>{deal.name}</Text>
-                    <Text style={[s.heart, deal.liked && { color: C.accent }]}>{deal.liked ? '♥' : '♡'}</Text>
+                    <TouchableOpacity onPress={onToggleLike} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                        <Text style={[s.heart, deal.liked && { color: C.accent }]}>{deal.liked ? '♥' : '♡'}</Text>
+                    </TouchableOpacity>
                 </View>
                 <Text style={s.cMeta}>{deal.category} · {deal.distance} · ★ {deal.rating}</Text>
                 <View style={s.nPriceRow}>

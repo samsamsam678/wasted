@@ -28,7 +28,9 @@ type Product = {
     stock: number
     expiresAt: string
     imageUrl?: string
+    storeId: string
     store: {
+        id: string
         name: string
         address?: string
         category?: string
@@ -46,13 +48,36 @@ export default function ProductDetailScreen() {
     const [product, setProduct] = useState<Product | null>(null)
     const [qty, setQty] = useState(1)
     const [ordering, setOrdering] = useState(false)
+    const [liked, setLiked] = useState(false)
 
     useEffect(() => {
         fetch(`${API_URL}/products/${id}`)
             .then((r) => r.json())
-            .then(setProduct)
-            .catch(() => { })
+            .then((p: Product) => {
+                setProduct(p)
+                getToken().then((token) => {
+                    fetch(`${API_URL}/favorites`, {
+                        headers: { Authorization: `Bearer ${token}` },
+                    })
+                        .then((r) => r.json())
+                        .then((favs: any[]) => {
+                            setLiked(favs.some((f) => f.storeId === p.storeId))
+                        })
+                        .catch(() => {})
+                })
+            })
+            .catch(() => {})
     }, [id])
+
+    const toggleLike = async () => {
+        if (!product) return
+        setLiked((v) => !v)
+        const token = await getToken()
+        fetch(`${API_URL}/favorites/${product.storeId}`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${token}` },
+        }).catch(() => setLiked((v) => !v))
+    }
 
     const discount = product
         ? Math.round((1 - product.discountPrice / product.originalPrice) * 100)
@@ -126,8 +151,9 @@ export default function ProductDetailScreen() {
                 <TouchableOpacity
                     style={[s.heartBtn, { top: insets.top + 12 }]}
                     activeOpacity={0.8}
+                    onPress={toggleLike}
                 >
-                    <Ionicons name="heart-outline" size={20} color={C.text} />
+                    <Ionicons name={liked ? 'heart' : 'heart-outline'} size={20} color={liked ? C.accent : C.text} />
                 </TouchableOpacity>
 
                 <View style={s.leftTag}>

@@ -2,6 +2,7 @@ import CategoryFilter from '@/components/categoryFilter'
 import ClosingCard, { Deal } from '@/components/closingCard'
 import NearbyCard from '@/components/nearCard'
 import { Colors, Palette } from '@/constants/theme'
+import { getToken } from '@/lib/auth'
 import { Ionicons } from '@expo/vector-icons'
 import * as Location from 'expo-location'
 import { useFocusEffect, useRouter } from 'expo-router'
@@ -85,6 +86,7 @@ export default function HomeScreen() {
     const [address, setAddress] = useState('위치 불러오는 중...')
     const [products, setProducts] = useState<Deal[]>([])
     const [nearby, setNearby] = useState<Deal[]>([])
+    const [likedStoreIds, setLikedStoreIds] = useState<Set<string>>(new Set())
     const [userCoords, setUserCoords] = useState<{ lat: number; lng: number } | null>(null)
     const [loading, setLoading] = useState(true)
 
@@ -94,6 +96,13 @@ export default function HomeScreen() {
             .then((data) => setProducts(data.map(mapProduct)))
             .catch(() => {})
             .finally(() => setLoading(false))
+        getToken().then((token) => {
+            if (!token) return
+            fetch(`${API_URL}/favorites`, { headers: { Authorization: `Bearer ${token}` } })
+                .then((r) => r.json())
+                .then((favs: any[]) => setLikedStoreIds(new Set(favs.map((f) => f.storeId))))
+                .catch(() => {})
+        })
     }, []))
 
     useEffect(() => {
@@ -197,12 +206,24 @@ export default function HomeScreen() {
                         {nearby.map((item) => (
                             <NearbyCard
                                 key={item.id}
-                                deal={item}
+                                deal={{ ...item, liked: likedStoreIds.has(item.id) }}
                                 C={C}
                                 onPress={item.productId
                                     ? () => router.push({ pathname: '/productDetail', params: { id: item.productId } } as any)
                                     : undefined
                                 }
+                                onToggleLike={async () => {
+                                    const token = await getToken()
+                                    setLikedStoreIds((prev) => {
+                                        const next = new Set(prev)
+                                        next.has(item.id) ? next.delete(item.id) : next.add(item.id)
+                                        return next
+                                    })
+                                    fetch(`${API_URL}/favorites/${item.id}`, {
+                                        method: 'POST',
+                                        headers: { Authorization: `Bearer ${token}` },
+                                    }).catch(() => {})
+                                }}
                             />
                         ))}
                     </View>
